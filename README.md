@@ -4,10 +4,13 @@
 
 <p align="center">
   <a href="https://arthuraa18.github.io/Brecha/"><img alt="Protótipo de alta fidelidade" src="https://img.shields.io/badge/prot%C3%B3tipo-alta%20fidelidade-2457C5?style=flat-square"></a>
+  <a href="https://github.com/arthurAA18/Brecha/actions/workflows/ci.yml"><img alt="Estado da integração contínua" src="https://github.com/arthurAA18/Brecha/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Disciplina Design de UX/UI" src="https://img.shields.io/badge/disciplina-Design%20de%20UX%2FUI-15233B?style=flat-square">
   <img alt="Contraste no nível AA das WCAG" src="https://img.shields.io/badge/contraste-WCAG%20AA-17784A?style=flat-square">
   <img alt="Feito com HTML, CSS e JavaScript, sem bibliotecas" src="https://img.shields.io/badge/feito%20com-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-B5510B?style=flat-square">
 </p>
+
+> **Em uma frase:** projeto acadêmico de UX/UI (Unidades 3 a 5), entregue como protótipo clicável de alta fidelidade e publicado no GitHub Pages. Além do design, o repositório documenta a parte técnica: política de segurança de conteúdo (CSP), testes automáticos, integração contínua, política de segurança e modelo de ameaças.
 
 ## Teste agora
 
@@ -26,11 +29,22 @@
 
 > Os dados do protótipo são fictícios. Nada é enviado nem guardado no aparelho: ao recarregar a página, tudo volta ao início.
 
+## O que este repositório mostra
+
+| Área | O que você encontra aqui |
+|---|---|
+| **Cibersegurança** | Política de segurança de conteúdo (CSP) com hash, testes que tentam injetar código pelos campos do app, [modelo de ameaças](docs/MODELO-DE-AMEACAS.md) e [política de segurança](SECURITY.md). |
+| **Infraestrutura** | Integração contínua com GitHub Actions, atualização automática de dependências (Dependabot), hospedagem estática no GitHub Pages e o plano de uma versão com back-end em contêiner (veja o [roadmap](#roadmap)). |
+| **Redes** | Testes que registram toda requisição de rede da página para provar que nenhuma sai do arquivo e, em outro repositório, o laboratório [Andrade Tech Solutions](https://github.com/arthurAA18/andrade-tech-solutions). |
+| **Suporte técnico** | Passo a passo para rodar e alterar o projeto e uma mensagem de falha que diz exatamente qual comando corrige o problema. |
+
 ## Sobre o projeto
 
 O **Brecha** ajuda quem concilia trabalho e faculdade a estudar nos pequenos intervalos do dia. Em vez de uma lista enorme de tarefas, o aplicativo faz uma única pergunta: **quanto tempo você tem agora?** Com a resposta (5, 15 ou 30 minutos), sugere um bloco de estudo que cabe nesse tempo.
 
 O projeto foi pensado para a **Camila Ferreira**, uma persona criada para a disciplina (fictícia), e reúne as etapas da Unidade 3 à Unidade 5 de Design de UX/UI: do briefing até o protótipo de alta fidelidade.
+
+**Autor:** Arthur Andrade, estudante de Tecnólogo em Sistemas de Informação, com foco em suporte técnico, redes, infraestrutura e cibersegurança. Meu projeto principal de redes é o [Andrade Tech Solutions](https://github.com/arthurAA18/andrade-tech-solutions).
 
 ## As telas
 
@@ -56,6 +70,52 @@ O projeto foi pensado para a **Camila Ferreira**, uma persona criada para a disc
 3. **Cadastro de Conteúdo:** em **Conteúdo**, toque em **Adicionar matéria**, preencha os campos e salve um bloco.
 
 No computador, o *Guia do protótipo* também tem atalhos para cada estado das telas (primeiro uso, nenhum bloco cabe, confirmar exclusão, semana vazia) e o botão **Reiniciar protótipo**.
+
+## Engenharia e segurança
+
+O protótipo é um arquivo único, sem bibliotecas. Cada controle abaixo é conferido automaticamente a cada alteração, e o resultado aparece no selo de status no topo desta página.
+
+| Controle | Como funciona | Como é verificado |
+|---|---|---|
+| Sem dependências de fora | HTML, CSS e JavaScript no mesmo arquivo; a fonte vai embutida, sem CDN | `test_html_nao_carrega_nada_de_fora` |
+| Sem rede | A política de segurança bloqueia qualquer conexão (`connect-src 'none'`) e o protótipo não faz nenhuma requisição além do próprio arquivo | `test_nenhuma_requisicao_de_rede` |
+| Política de segurança de conteúdo (CSP) | O script só executa se o hash SHA-256 dele estiver na política; sem `unsafe-inline` nem `unsafe-eval` em scripts | `tools/csp.py --check`, `test_csp_nao_foi_enfraquecida`, `test_abre_e_funciona_sem_violar_a_csp` |
+| Texto digitado não vira código | O que a pessoa escreve nos campos é escapado na lista, no formulário de edição e na confirmação de exclusão | `test_texto_digitado_nao_executa_codigo` (três cargas de XSS) |
+| Nada fica no aparelho | Sem cookies, `localStorage`, `sessionStorage`, IndexedDB nem cache | `test_nao_guarda_nada_no_aparelho` |
+| Acessibilidade medida | Contraste mínimo de 4,5 para 1, alvos de toque de 44 × 44 px em todos os estados, foco visível no teclado, animação desligada em "reduzir movimento", sem rolagem horizontal de 320 a 414 px | `test_contraste_minimo_aa_da_paleta`, `test_alvos_de_toque_de_pelo_menos_44px` e outros |
+| Integração contínua | O GitHub Actions roda a checagem da CSP e os testes (36, na última revisão) a cada alteração e em cada pull request | Selo de status no topo e aba **Actions**; configuração em [`ci.yml`](.github/workflows/ci.yml) |
+
+Documentos de apoio: [SECURITY.md](SECURITY.md) (como reportar uma falha) e [docs/MODELO-DE-AMEACAS.md](docs/MODELO-DE-AMEACAS.md) (o que pode dar errado, o que foi feito e o que sobra de risco).
+
+### Limites assumidos
+
+- O GitHub Pages não permite configurar cabeçalhos HTTP. Por isso a CSP vai numa tag `<meta>`, que não suporta `frame-ancestors`. Em um servidor próprio, a política passaria para os cabeçalhos.
+- `style-src` mantém `'unsafe-inline'`, porque as telas geram estilos em atributos. Estilo não executa código, e a política já bloqueia qualquer conexão e imagem externa.
+- **A publicação não espera os testes.** O GitHub Pages publica a `main` a cada alteração, mesmo que o CI falhe. Por isso o roadmap inclui publicar pelo GitHub Actions só depois que os testes passarem.
+- A CSP protege contra código injetado por entrada de usuário ou por terceiros. Ela não protege contra quem tem acesso de escrita ao repositório, e por isso o modelo de ameaças recomenda autenticação em dois fatores e proteção da branch `main`.
+- O CI usa as ações oficiais do GitHub por tag de versão, com atualização mensal pelo Dependabot. Fixar por hash de commit é um passo futuro.
+
+### Como rodar os testes
+
+Precisa de Python 3.10 ou mais novo.
+
+```bash
+pip install -r tests/requirements.txt
+python -m playwright install chromium
+python tools/csp.py --check
+pytest
+```
+
+### Como alterar o protótipo
+
+Texto, estilos e telas podem ser editados à vontade. **Se mexer dentro da tag `<script>`**, o hash dela muda e o navegador passa a recusar o script (a tela fica em branco). Depois de editar, rode:
+
+```bash
+python tools/csp.py --write
+pytest
+```
+
+O primeiro comando recalcula o hash e regrava a política no `index.html`; o segundo confirma que nada quebrou.
 
 ## Decisões de design
 
@@ -123,6 +183,23 @@ Os significados das cores variam com a cultura (HELLER, 2013). O vermelho só ap
 
 O estudo em grupo ficou de fora do escopo e é uma possibilidade para uma fase futura.
 
+## Roadmap
+
+O que já foi feito e o que vem depois, em ordem de prioridade:
+
+- [x] Protótipo de alta fidelidade com as três telas
+- [x] Testes automáticos, integração contínua e política de segurança de conteúdo
+- [x] Política de segurança (`SECURITY.md`) e modelo de ameaças
+- [ ] Aplicar o teste de usabilidade e publicar os achados (problemas, severidade e o que mudou)
+- [ ] Publicar pelo GitHub Actions só quando os testes passarem
+- [ ] Instalar na tela inicial e funcionar sem internet (PWA)
+- [ ] Guardar os blocos no aparelho, com aviso de privacidade e teste de que nada sai dele
+- [ ] Versão com back-end em contêiner, atrás de um servidor web com TLS e cabeçalhos de segurança, usando o modelo de ameaças como lista de controles
+
+## Veja também
+
+**[Andrade Tech Solutions](https://github.com/arthurAA18/andrade-tech-solutions):** simulação de rede empresarial no Cisco Packet Tracer, com VLANs, roteamento entre VLANs, DHCP/DNS/HTTP, SSH, ACLs, NAT/PAT, Port Security, EtherChannel/RSTP e Syslog/NTP, documentada com topologia, endereçamento VLSM, configurações e testes. É o meu projeto principal de redes.
+
 ## Como rodar no seu computador
 
 Não precisa instalar nada nem de internet: baixe o arquivo [`index.html`](index.html) e abra no navegador.
@@ -133,9 +210,19 @@ O protótipo é um único arquivo, com HTML, CSS e JavaScript puros, sem bibliot
 
 ```text
 Brecha/
-├── index.html     # o protótipo (arquivo único, funciona offline)
-├── README.md      # esta página
-└── imagens/       # banner, telas, paleta, QR code e logotipo
+├── index.html                  # o protótipo (arquivo único, funciona offline)
+├── README.md                   # esta página
+├── SECURITY.md                 # como reportar uma falha
+├── pytest.ini
+├── .gitignore
+├── .github/
+│   ├── workflows/ci.yml        # testes e checagem da CSP a cada alteração
+│   └── dependabot.yml          # atualização das ações e das dependências de teste
+├── docs/
+│   └── MODELO-DE-AMEACAS.md    # ameaças, controles e riscos que sobram
+├── tests/                      # testes automáticos (Playwright + pytest)
+├── tools/csp.py                # calcula e confere a política de segurança
+└── imagens/                    # banner, telas, paleta, QR code e logotipo
 ```
 
 ## Créditos e licenças
